@@ -1,0 +1,44 @@
+<div class="mx-auto max-w-md p-6">
+  <h1 class="text-2xl font-semibold mb-6">Accedi</h1>
+
+  <form (ngSubmit)="submit()" class="space-y-4 rounded-lg border bg-white p-6 shadow-sm">
+    <div>
+      <label class="block text-sm font-medium mb-1">Email</label>
+      <input
+        type="email"
+        name="email"
+        [(ngModel)]="email"
+        required
+        class="w-full rounded-md border p-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+        placeholder="nome@esempio.it"
+      />
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Password</label>
+      <input
+        type="password"
+        name="password"
+        [(ngModel)]="password"
+        required
+        class="w-full rounded-md border p-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+        placeholder="••••••••"
+      />
+    </div>
+
+    @if (error()) {
+      <p class="text-sm text-red-600">{{ error() }}</p>
+    }
+
+    <button
+      type="submit"
+      class="w-full rounded-md bg-sky-600 px-4 py-2 font-medium text-white hover:bg-sky-700"
+    >
+      Accedi
+    </button>
+
+    <p class="text-center text-sm text-slate-600">
+      Non hai un account?
+      <a class="text-sky-600 hover:underline" routerLink="/register">Registrati</a>
+    </p>
+  </form>
+</div>

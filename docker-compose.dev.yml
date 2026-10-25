@@ -1,0 +1,39 @@
+services:
+  api:
+    build:
+      context: ./db-service
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./db-service/src:/app/src:cached
+    ports:
+      - "8080:8080"
+    environment:
+      QUARKUS_DATASOURCE_DB_KIND: h2
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:h2:mem:tcgivent;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+      FLYWAY_LOCATIONS: db/migration-h2
+      QUARKUS_DATASOURCE_DB_VERSION: "2.3.232"
+      PHOTOS_DIR: /data/photos
+      QUARKUS_HTTP_HOST: "0.0.0.0"
+      CORS_ORIGINS: http://localhost:4200
+      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private_key
+      JWT_COOKIE_SECURE: "false"
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Dev-Admin-Password-1}
+    secrets:
+      - jwt_private_key
+
+  web:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - ./web:/app:cached
+    ports:
+      - "4200:4200"
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    command: sh -c "if [ ! -d node_modules ]; then npm install; fi; npm run start -- --host 0.0.0.0 --proxy-config proxy.conf.docker.json"
+    depends_on:
+      - api
+
+secrets:
+  jwt_private_key:
+    file: ./db-service/secrets/privateKey.pem

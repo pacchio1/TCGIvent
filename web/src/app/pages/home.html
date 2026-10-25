@@ -1,0 +1,133 @@
+<div class="mx-auto max-w-6xl p-6 sm:py-10">
+  <div class="mb-7 flex items-end justify-between gap-4">
+    <div>
+      <p class="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-sky-400">La community TCG, dal vivo</p>
+      <h1 class="text-3xl font-bold tracking-tight">Prossimi eventi</h1>
+      <p class="mt-2 text-sm text-slate-500">Trova il tuo prossimo torneo o una partita vicino a te.</p>
+    </div>
+  </div>
+
+  <div class="mb-6 flex flex-wrap gap-3">
+    <input
+      type="text"
+      placeholder="Filtra per città…"
+      [value]="cityFilter()"
+      (input)="cityFilter.set($any($event.target).value)"
+      class="input max-w-48"
+    />
+    <div class="relative w-full max-w-56" data-home-game-filter>
+      <button
+        type="button"
+        class="input flex items-center justify-between gap-3 text-left"
+        aria-label="Filtra gli eventi per gioco"
+        aria-haspopup="listbox"
+        [attr.aria-expanded]="gameFilterOpen()"
+        (click)="gameFilterOpen.update((open) => !open)"
+      >
+        <span>{{ selectedGameName() }}</span>
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" class="h-4 w-4 shrink-0 text-slate-500">
+          <path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      @if (gameFilterOpen()) {
+        <div class="game-picker-menu" role="listbox" aria-label="Filtra per gioco">
+          <button
+            type="button"
+            role="option"
+            [attr.aria-selected]="gameFilter() === null"
+            [class.game-option-selected]="gameFilter() === null"
+            class="game-option"
+            (click)="selectGame(null)"
+          >
+            Tutti i giochi
+          </button>
+          @for (g of games(); track g.id) {
+            <button
+              type="button"
+              role="option"
+              [attr.aria-selected]="gameFilter() === g.id"
+              [class.game-option-selected]="gameFilter() === g.id"
+              class="game-option"
+              (click)="selectGame(g.id)"
+            >
+              {{ g.name }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (isAdmin()) {
+    <div class="mb-6 flex flex-wrap items-center gap-2 rounded-lg border bg-amber-50 p-3">
+      <span class="text-sm font-medium text-amber-900">Admin: aggiungi gioco TCG</span>
+      <input
+        type="text"
+        placeholder="Nome gioco"
+        [value]="newGameName()"
+        (input)="newGameName.set($any($event.target).value)"
+        class="input max-w-48"
+      />
+      <button
+        type="button"
+        (click)="addGame()"
+        class="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+      >
+        Aggiungi
+      </button>
+      @if (gameError()) {
+        <p class="text-sm text-red-600">{{ gameError() }}</p>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="text-slate-500">Caricamento…</p>
+  } @else if (error()) {
+    <p class="text-red-600">{{ error() }}</p>
+  } @else if (filtered().length === 0) {
+    <p class="text-slate-500">Nessun evento in arrivo.</p>
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      @for (e of filtered(); track e.id) {
+        <a
+          [routerLink]="['/events', e.id]"
+          class="event-card overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:shadow-md"
+        >
+          <div class="event-cover h-40 bg-slate-100">
+            @if (e.photoPath) {
+              <img [src]="'/api/photos/' + e.photoPath" [alt]="'Copertina: ' + e.title" class="h-full w-full object-cover" />
+            } @else {
+              <div class="event-cover-placeholder">
+                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" class="h-10 w-10">
+                  <rect x="8" y="10" width="23" height="30" rx="4" transform="rotate(-9 8 10)" />
+                  <rect x="18" y="8" width="23" height="30" rx="4" transform="rotate(7 18 8)" />
+                  <path d="M24 17v12m-6-6h12" />
+                </svg>
+                <span>Copertina evento</span>
+              </div>
+            }
+          </div>
+          <div class="p-4">
+            <p class="mb-1 text-xs font-medium uppercase tracking-wide text-sky-300">
+              {{ e.dateTime | date: 'EEE d MMM · HH:mm' }}
+            </p>
+            <h2 class="font-semibold leading-snug">{{ e.title }}</h2>
+            <p class="mt-1 text-sm text-slate-600">{{ e.storeName }} · {{ e.city }}</p>
+            <div class="mt-2 flex items-center justify-between">
+              @if (e.gameName) {
+                <span class="rounded-full bg-indigo-100 px-2 py-0.5 text-xs text-indigo-700">
+                  {{ e.gameName }}
+                </span>
+              }
+              <span class="text-sm font-medium">€ {{ e.price }}</span>
+            </div>
+            <p class="mt-2 text-xs text-slate-500">
+              {{ e.attendeesCount }}/{{ e.maxParticipants }} prenotati
+            </p>
+          </div>
+        </a>
+      }
+    </div>
+  }
+</div>

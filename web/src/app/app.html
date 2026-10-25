@@ -1,0 +1,50 @@
+<header class="sticky top-0 z-40 border-b bg-white">
+  <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <a routerLink="/" class="flex items-center gap-2 font-bold text-lg">
+      <img src="/tcgivent-emblem.png" alt="" class="brand-logo h-10 w-10 object-contain" />
+      <span>TcgIvent</span>
+    </a>
+
+    <nav aria-label="Navigazione principale" class="flex flex-wrap items-center justify-end gap-1.5 text-sm">
+      <a
+        routerLink="/"
+        routerLinkActive="nav-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        class="btn btn-ghost btn-sm nav-link"
+      >
+        Eventi
+      </a>
+
+      @if (auth.loggedIn()) {
+        <a
+          routerLink="/profile"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          class="btn btn-ghost btn-sm nav-link"
+        >
+          Profilo
+        </a>
+        @if (auth.role() === 'HOST' || auth.role() === 'ADMIN') {
+          <a routerLink="/events/new" class="btn btn-primary btn-sm nav-create">Crea evento</a>
+        }
+        <button
+          (click)="logout()"
+          type="button"
+          class="btn btn-outline btn-sm nav-logout"
+        >
+          Esci
+        </button>
+      } @else {
+        <a routerLink="/login" routerLinkActive="nav-active" class="btn btn-ghost btn-sm nav-link">Accedi</a>
+        <a routerLink="/register" class="btn btn-primary btn-sm nav-create">
+          Registrati
+        </a>
+      }
+    </nav>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>

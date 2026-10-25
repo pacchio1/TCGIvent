@@ -1,0 +1,12 @@
+FROM maven:3.9-eclipse-temurin-25
+WORKDIR /app
+COPY pom.xml ./
+COPY src src
+ENV QUARKUS_DATASOURCE_DB_KIND=h2 \
+    QUARKUS_DATASOURCE_JDBC_URL="jdbc:h2:mem:tcgivent;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1" \
+    FLYWAY_LOCATIONS=db/migration-h2 \
+    QUARKUS_DATASOURCE_DB_VERSION=2.3.232 \
+    PHOTOS_DIR=/data/photos \
+    QUARKUS_HTTP_HOST=0.0.0.0
+EXPOSE 8080
+CMD ["mvn", "quarkus:dev"]

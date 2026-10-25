@@ -1,0 +1,286 @@
+<div class="mx-auto max-w-3xl p-6 sm:py-10">
+  <div class="mb-7">
+    <p class="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-sky-400">Il tuo account</p>
+    <h1 class="text-3xl font-bold tracking-tight">Profilo</h1>
+    <p class="mt-2 text-sm text-slate-500">
+      Gestisci i tuoi dati e ritrova qui le prenotazioni o gli eventi che hai organizzato.
+    </p>
+  </div>
+
+  @if (message()) {
+    <p class="mb-4 text-sm text-green-700">{{ message() }}</p>
+  }
+
+  @if (user()) {
+    <div class="space-y-4 rounded-lg border bg-white p-6 shadow-sm">
+      <div class="flex items-center gap-4">
+        <div class="h-16 w-16 overflow-hidden rounded-full bg-slate-100">
+          @if (photoUrl()) {
+            <img [src]="photoUrl()!" alt="Foto profilo" class="h-full w-full object-cover" />
+          } @else {
+            <div class="flex h-full w-full items-center justify-center rounded-full bg-sky-100 text-sky-700">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                class="h-10 w-10"
+                role="img"
+                aria-label="Avatar predefinito"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M12 2.25a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM4.5 20.1a7.5 7.5 0 0 1 15 0 .75.75 0 0 1-.48.7A18.7 18.7 0 0 1 12 22.25c-2.5 0-4.87-.5-7.02-1.45a.75.75 0 0 1-.48-.7Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </div>
+          }
+        </div>
+        <div>
+          <p class="font-semibold">{{ user()!.username }}</p>
+          <p class="text-sm text-slate-500">{{ user()!.city }}</p>
+          <label class="mt-1 inline-block cursor-pointer text-xs text-sky-600 hover:underline">
+            Cambia foto
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadPhoto($event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1">Username</label>
+        <input name="username" [(ngModel)]="username" class="input" />
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Nome</label>
+          <input name="firstNameUser" [(ngModel)]="firstNameUser" required class="input" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Cognome</label>
+          <input name="lastNameUser" [(ngModel)]="lastNameUser" required class="input" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Città di residenza</label>
+        <input name="cityUser" [(ngModel)]="cityUser" class="input" />
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-2">Giochi preferiti</label>
+        <div class="flex flex-wrap gap-2">
+          @for (g of games(); track g.id) {
+            <button
+              type="button"
+              (click)="toggleGame(g.id)"
+              class="rounded-full border px-3 py-1 text-xs"
+              [class.bg-indigo-600]="selectedGames().has(g.id)"
+              [class.text-white]="selectedGames().has(g.id)"
+              [class.border-indigo-600]="selectedGames().has(g.id)"
+            >
+              {{ g.name }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (error()) {
+        <p class="text-sm text-red-600">{{ error() }}</p>
+      }
+
+      <button (click)="saveUser()" class="w-full rounded-md bg-sky-600 px-4 py-2 font-medium text-white hover:bg-sky-700">
+        Salva profilo
+      </button>
+    </div>
+
+    <section class="mt-8" aria-labelledby="bookings-heading">
+      <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="bookings-heading" class="text-xl font-semibold">Le mie prenotazioni</h2>
+          <p class="mt-1 text-sm text-slate-500">Gli eventi a cui hai prenotato un posto.</p>
+        </div>
+        <span class="badge badge-outline">
+          {{ signups().length }} {{ signups().length === 1 ? 'prenotazione' : 'prenotazioni' }}
+        </span>
+      </div>
+      @if (bookingsError()) {
+        <div role="alert" class="alert alert-error text-sm">{{ bookingsError() }}</div>
+      } @else if (signups().length === 0) {
+        <div class="rounded-2xl border border-dashed p-6 text-center">
+          <p class="font-medium">Ancora nessuna prenotazione</p>
+          <p class="mt-1 text-sm text-slate-500">Quando prenoti un evento, lo troverai in questa sezione.</p>
+          <a routerLink="/" class="btn btn-primary btn-sm mt-4">Esplora gli eventi</a>
+        </div>
+      }
+      <ul class="space-y-3">
+        @for (s of signups(); track s.eventId) {
+          <li class="rounded-2xl border bg-white p-4 text-sm shadow-sm sm:p-5">
+            <a [routerLink]="['/events', s.eventId]" class="font-semibold text-sky-700 hover:underline">
+              {{ s.eventTitle }}
+            </a>
+            <p class="mt-1 text-slate-600">
+              {{ s.eventDateTime | date: 'EEEE d MMMM yyyy, HH:mm' }} · {{ s.storeName }} · {{ s.city }}
+            </p>
+            <p class="mt-2 text-xs text-slate-500">Prezzo prenotato: € {{ s.priceAtSignup }}</p>
+            <button
+              type="button"
+              (click)="cancelSignup(s.eventId)"
+              [disabled]="cancelingSignupId() !== null"
+              class="mt-3 rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              {{ cancelingSignupId() === s.eventId ? 'Annullamento…' : 'Annulla prenotazione' }}
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (host()) {
+    <div class="space-y-4 rounded-2xl border bg-white p-6 shadow-sm sm:p-7">
+      <div>
+        <p class="font-semibold">{{ host()!.storeName }}</p>
+        <p class="text-sm text-slate-500">
+          {{ host()!.firstName }} {{ host()!.lastName }} · {{ host()!.taxCode }}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Nome</label>
+          <input name="firstName" [(ngModel)]="firstName" class="input" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Cognome</label>
+          <input name="lastName" [(ngModel)]="lastName" class="input" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Data di nascita</label>
+        <input type="date" name="birthDate" [(ngModel)]="birthDate" class="input" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Nome negozio</label>
+        <input name="storeName" [(ngModel)]="storeName" class="input" />
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Città</label>
+          <input name="cityHost" [(ngModel)]="cityHost" class="input" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Indirizzo</label>
+          <input name="address" [(ngModel)]="address" class="input" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">CF / P.IVA</label>
+          <input name="taxCode" [(ngModel)]="taxCode" class="input" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Telefono</label>
+          <input name="phone" [(ngModel)]="phone" class="input" />
+        </div>
+      </div>
+
+      @if (error()) {
+        <p class="text-sm text-red-600">{{ error() }}</p>
+      }
+
+      <button (click)="saveHost()" class="w-full rounded-md bg-sky-600 px-4 py-2 font-medium text-white hover:bg-sky-700">
+        Salva profilo
+      </button>
+    </div>
+
+    <section class="mt-8" aria-labelledby="created-events-heading">
+      <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="created-events-heading" class="text-xl font-semibold">I miei eventi</h2>
+          <p class="mt-1 text-sm text-slate-500">Gli eventi che hai creato come organizzatore.</p>
+        </div>
+        <span class="badge badge-outline">
+          {{ createdEvents().length }} {{ createdEvents().length === 1 ? 'evento' : 'eventi' }}
+        </span>
+      </div>
+
+      @if (createdEventsError()) {
+        <div role="alert" class="alert alert-error text-sm">{{ createdEventsError() }}</div>
+      } @else if (createdEvents().length === 0) {
+        <div class="rounded-2xl border border-dashed p-6 text-center">
+          <p class="font-medium">Non hai ancora creato eventi</p>
+          <p class="mt-1 text-sm text-slate-500">Crea il tuo primo torneo e gestiscilo da questa sezione.</p>
+          <a routerLink="/events/new" class="btn btn-primary btn-sm mt-4">Crea un evento</a>
+        </div>
+      }
+
+      <ul class="space-y-3">
+        @for (event of createdEvents(); track event.id) {
+          <li class="rounded-2xl border bg-white p-4 shadow-sm sm:p-5">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <a [routerLink]="['/events', event.id]" class="host-event-thumb">
+                @if (event.photoPath) {
+                  <img [src]="'/api/photos/' + event.photoPath" [alt]="'Copertina: ' + event.title" />
+                } @else {
+                  <span aria-hidden="true">🎴</span>
+                }
+              </a>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <a [routerLink]="['/events', event.id]" class="font-semibold text-sky-300 hover:underline">
+                    {{ event.title }}
+                  </a>
+                  <span class="badge badge-outline">{{ event.attendeesCount }}/{{ event.maxParticipants }} posti</span>
+                </div>
+                <p class="mt-1 text-sm text-slate-500">
+                  {{ event.dateTime | date: 'EEE d MMM yyyy, HH:mm' }} · {{ event.city }}
+                </p>
+                <p class="mt-1 text-xs text-slate-500">{{ event.storeName }} · € {{ event.price }}</p>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <a [routerLink]="['/events', event.id]" class="btn btn-ghost btn-xs">Apri evento</a>
+                  <a [routerLink]="['/events', event.id, 'edit']" class="btn btn-outline btn-xs">Modifica</a>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-xs"
+                    (click)="toggleAttendees(event.id)"
+                    [attr.aria-expanded]="expandedAttendeeEvents().has(event.id)"
+                    [attr.aria-controls]="'attendees-' + event.id"
+                  >
+                    {{ expandedAttendeeEvents().has(event.id) ? 'Nascondi iscritti' : 'Vedi iscritti' }}
+                    ({{ event.attendeesCount }})
+                  </button>
+                </div>
+              </div>
+            </div>
+            @if (expandedAttendeeEvents().has(event.id)) {
+              <section [id]="'attendees-' + event.id" class="mt-4 border-t pt-4" [attr.aria-label]="'Iscritti a ' + event.title">
+                @if (loadingAttendeeEvents().has(event.id)) {
+                  <p class="text-sm text-slate-500">Caricamento iscritti…</p>
+                } @else if (attendeeErrors()[event.id]) {
+                  <p role="alert" class="text-sm text-red-600">{{ attendeeErrors()[event.id] }}</p>
+                } @else {
+                  <h3 class="mb-2 text-sm font-semibold">Iscritti ({{ attendeesByEvent()[event.id]?.length ?? 0 }})</h3>
+                  <ul class="space-y-2 text-sm text-slate-600">
+                    @for (attendee of attendeesByEvent()[event.id] ?? []; track attendee.accountId) {
+                      <li class="flex flex-wrap justify-between gap-2 rounded-lg bg-base-200 px-3 py-2">
+                        <span>
+                          @if (attendee.firstName || attendee.lastName) {
+                            {{ attendee.firstName }} {{ attendee.lastName }} ({{ attendee.username }})
+                          } @else {
+                            {{ attendee.username }}
+                          }
+                        </span>
+                        <span class="text-xs text-slate-500">Iscritto il {{ attendee.signedAt | date: 'd MMM yyyy, HH:mm' }}</span>
+                      </li>
+                    } @empty {
+                      <li class="text-slate-500">Nessun iscritto per questo evento.</li>
+                    }
+                  </ul>
+                }
+              </section>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

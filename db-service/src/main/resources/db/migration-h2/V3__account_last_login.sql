@@ -1,0 +1,1 @@
+ALTER TABLE account ADD COLUMN last_login_at TIMESTAMP WITH TIME ZONE;
