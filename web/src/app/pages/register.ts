@@ -25,6 +25,7 @@ export class Register {
   username = '';
   firstNameUser = '';
   lastNameUser = '';
+  birthDateUser = '';
   cityUser = '';
 
   // host
@@ -67,6 +68,7 @@ export class Register {
           username: this.username.trim(),
           firstName: this.firstNameUser.trim(),
           lastName: this.lastNameUser.trim(),
+          birthDate: this.birthDateUser || undefined,
           city: this.cityUser.trim(),
           favoriteGameIds: [...this.selectedGames()],
         })

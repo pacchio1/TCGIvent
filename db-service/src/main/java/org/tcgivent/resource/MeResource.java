@@ -95,6 +95,8 @@ public class MeResource {
         profile.username = req.username();
         profile.firstName = req.firstName().trim();
         profile.lastName = req.lastName().trim();
+        profile.birthDate = req.birthDate();
+        profile.playerId = req.playerId();
         profile.city = req.city();
         if (req.favoriteGameIds() != null) {
             List<Game> games = gameRepository.list("id in ?1", req.favoriteGameIds());

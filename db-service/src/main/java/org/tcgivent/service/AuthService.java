@@ -76,6 +76,8 @@ public class AuthService {
         profile.username = req.username().trim();
         profile.firstName = req.firstName().trim();
         profile.lastName = req.lastName().trim();
+        profile.birthDate = req.birthDate();
+        profile.playerId = req.playerId();
         profile.city = req.city();
         if (req.favoriteGameIds() != null) {
             profile.favoriteGames.addAll(loadGames(req.favoriteGameIds()));

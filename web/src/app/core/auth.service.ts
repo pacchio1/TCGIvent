@@ -33,6 +33,8 @@ export class AuthService {
     username: string;
     firstName: string;
     lastName: string;
+    birthDate?: string;
+    playerId?: string;
     city?: string;
     favoriteGameIds?: number[];
   }): Observable<AuthResponse> {

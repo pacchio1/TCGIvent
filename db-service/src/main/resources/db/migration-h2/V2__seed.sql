@@ -38,3 +38,23 @@ INSERT INTO events (id, host_account_id, game_id, store_name, title, description
     (114, 12, (SELECT id FROM game WHERE name = 'KeyForge'),                  'Enter Card',   'KeyForge Unique',         'Sealed deck, archon.',                DATEADD('DAY', 13, CURRENT_TIMESTAMP), 'Via Toledo 4', 7.00,  12, CURRENT_TIMESTAMP),
     (115, 11, (SELECT id FROM game WHERE name = 'Pokémon TCG'),               'Mondo Gaming', 'Pokémon Cup',             'Standard, premi booster.',            DATEADD('DAY', 15, CURRENT_TIMESTAMP), 'Via Fanti 12', 15.00, 24, CURRENT_TIMESTAMP),
     (116, 12, (SELECT id FROM game WHERE name = 'Magic: The Gathering'),      'Enter Card',   'MTG Pauper',              'Pauper, 3 round.',                    DATEADD('DAY', 16, CURRENT_TIMESTAMP), 'Via Toledo 4', 4.00,  16, CURRENT_TIMESTAMP);
+
+INSERT INTO event_signup (event_id, user_account_id, price_at_signup, created_at) VALUES
+    (101, 21, 10.00, CURRENT_TIMESTAMP),
+    (101, 22, 10.00, CURRENT_TIMESTAMP),
+    (101, 23, 10.00, CURRENT_TIMESTAMP),
+    (102, 21, 15.00, CURRENT_TIMESTAMP),
+    (102, 23, 15.00, CURRENT_TIMESTAMP),
+    (104, 22, 8.00,  CURRENT_TIMESTAMP),
+    (104, 23, 8.00,  CURRENT_TIMESTAMP),
+    (107, 21, 5.00,  CURRENT_TIMESTAMP),
+    (107, 22, 5.00,  CURRENT_TIMESTAMP),
+    (107, 23, 5.00,  CURRENT_TIMESTAMP),
+    (109, 21, 12.00, CURRENT_TIMESTAMP),
+    (109, 22, 12.00, CURRENT_TIMESTAMP),
+    (111, 23, 6.00,  CURRENT_TIMESTAMP),
+    (113, 21, 5.00,  CURRENT_TIMESTAMP),
+    (113, 22, 5.00,  CURRENT_TIMESTAMP),
+    (115, 21, 15.00, CURRENT_TIMESTAMP),
+    (115, 22, 15.00, CURRENT_TIMESTAMP),
+    (115, 23, 15.00, CURRENT_TIMESTAMP);

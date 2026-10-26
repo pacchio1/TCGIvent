@@ -10,6 +10,8 @@ export interface UserMe {
   username: string;
   firstName?: string;
   lastName?: string;
+  birthDate?: string;
+  playerId?: string;
   city?: string;
   photoPath?: string;
   favoriteGames: Game[];
@@ -48,7 +50,22 @@ export interface Attendee {
   username: string;
   firstName?: string;
   lastName?: string;
+  birthDate?: string;
+  playerId?: string;
   signedAt: string;
+}
+
+export interface TournamentMatch {
+  id: number;
+  round: number;
+  bracket: 'WINNERS' | 'LOSERS' | 'GRAND_FINAL';
+  position: number;
+  p1AccountId: number | null;
+  p1Name: string | null;
+  p2AccountId: number | null;
+  p2Name: string | null;
+  result: 'WIN_P1' | 'WIN_P2' | 'DRAW' | 'DOUBLE_LOSS' | null;
+  winnerAccountId: number | null;
 }
 
 export interface SignupItem {

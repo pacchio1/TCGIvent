@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-2xl p-6">
+<div class="mx-auto max-w-7xl p-6">
   <button (click)="back()" class="mb-4 text-sm text-sky-600 hover:underline">← Indietro</button>
 
   @if (loading()) {
@@ -93,22 +93,153 @@
     @if (attendees()) {
       <div class="mt-6 rounded-lg border bg-white p-6 shadow-sm">
         <h2 class="font-semibold">Prenotati ({{ attendees()!.length }})</h2>
-        <ul class="mt-3 space-y-2 text-sm text-slate-700">
-          @for (a of attendees()!; track a.accountId) {
-            <li>👤
-              @if (a.firstName || a.lastName) {
-                {{ a.firstName }} {{ a.lastName }} ({{ a.username }})
-              } @else {
-                {{ a.username }}
+        <div class="mt-3 overflow-x-auto">
+          <table class="min-w-full text-sm">
+            <thead>
+              <tr class="text-left text-slate-500">
+                <th class="py-1 pr-3">Nome</th>
+                <th class="py-1 pr-3">Cognome</th>
+                <th class="py-1 pr-3">Nickname</th>
+                <th class="py-1 pr-3">Nascita</th>
+                <th class="py-1 pr-3">Player ID</th>
+                <th class="py-1 pr-3">Prenotato</th>
+                @if (isOwner()) { <th class="py-1 pr-3"></th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of attendees()!; track a.accountId) {
+                <tr class="border-t">
+                  <td class="py-1 pr-3">{{ a.firstName }}</td>
+                  <td class="py-1 pr-3">{{ a.lastName }}</td>
+                  <td class="py-1 pr-3">{{ a.username }}</td>
+                  <td class="py-1 pr-3">{{ a.birthDate }}</td>
+                  <td class="py-1 pr-3">{{ a.playerId }}</td>
+                  <td class="py-1 pr-3">{{ a.signedAt | date: 'd MMM HH:mm' }}</td>
+                  @if (isOwner()) {
+                    <td class="py-1 pr-3">
+                      <button (click)="kickAttendee(a)" class="rounded bg-red-100 px-2 py-0.5 text-xs text-red-700">Kick</button>
+                    </td>
+                  }
+                </tr>
               }
-              — {{ a.signedAt | date: 'd MMM HH:mm' }}
-            </li>
+            </tbody>
+          </table>
+          @if (attendees()!.length === 0) {
+            <p class="text-slate-500">Nessun prenotato</p>
           }
-          @empty {
-            <li class="text-slate-500">Nessun prenotato</li>
-          }
-        </ul>
+        </div>
       </div>
     }
+
+    <div class="mt-6 rounded-lg border bg-white p-6 shadow-sm">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold">Torneo</h2>
+        @if (isOwner()) {
+          <div class="flex gap-2">
+            @if (!tournament()) {
+              <button (click)="generateTournament()" [disabled]="busy()" class="rounded-md bg-sky-600 px-3 py-1 text-sm text-white hover:bg-sky-700 disabled:opacity-50">
+                Genera
+              </button>
+            } @else {
+              <button (click)="deleteTournament()" class="rounded-md border border-red-300 px-3 py-1 text-sm text-red-700 hover:bg-red-50">
+                Elimina
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (tournament()) {
+        <div class="mt-5 space-y-8">
+          <section>
+            <div class="mb-3 flex items-end justify-between">
+              <div><p class="text-xs font-semibold uppercase tracking-[0.18em] text-sky-400">Tabellone</p><h3 class="text-lg font-semibold">Winners bracket</h3></div>
+              <span class="text-xs text-slate-500">Avanzamento verso la finale</span>
+            </div>
+            <div class="bracket-scroll">
+              <div class="bracket-rounds">
+                @for (round of rounds('WINNERS'); track $index; let ri = $index) {
+                  <div class="bracket-round">
+                    <h4 class="bracket-round-title">{{ roundLabel(ri + 1, rounds('WINNERS').length) }}</h4>
+                    <div class="bracket-round-matches" [class]="'bracket-round-matches bracket-round-size-' + round.length">
+                      @for (m of round; track m.id) {
+                        <article class="bracket-match">
+                          <div class="bracket-player" [class.bracket-winner]="m.winnerAccountId === m.p1AccountId && m.winnerAccountId !== null"><span>{{ m.p1Name || 'In attesa' }}</span><b>{{ m.winnerAccountId === m.p1AccountId && m.winnerAccountId !== null ? 'W' : '' }}</b></div>
+                          <div class="bracket-player" [class.bracket-winner]="m.winnerAccountId === m.p2AccountId && m.winnerAccountId !== null"><span>{{ m.p2Name || 'In attesa' }}</span><b>{{ m.winnerAccountId === m.p2AccountId && m.winnerAccountId !== null ? 'W' : '' }}</b></div>
+                          @if (m.result === 'DRAW' || m.result === 'DOUBLE_LOSS') { <p class="bracket-result">{{ m.result === 'DRAW' ? 'Pareggio' : 'Doppia sconfitta' }}</p> }
+                          @if (isOwner() && m.p1AccountId && m.p2AccountId) {
+                            <div class="bracket-actions">
+                              <button (click)="setMatchResult(m,'WIN_P1')" title="Vittoria di {{ m.p1Name }}">Vince P1</button>
+                              <button (click)="setMatchResult(m,'WIN_P2')" title="Vittoria di {{ m.p2Name }}">Vince P2</button>
+                              <button (click)="setMatchResult(m,'DRAW')">Pareggio</button>
+                              <button (click)="setMatchResult(m,'DOUBLE_LOSS')">Doppia sconfitta</button>
+                            </div>
+                          }
+                        </article>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <div class="mb-3"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-rose-400">Seconda possibilità</p><h3 class="text-lg font-semibold">Losers bracket</h3></div>
+            <div class="bracket-scroll">
+              <div class="bracket-rounds">
+                @for (round of rounds('LOSERS'); track $index; let ri = $index) {
+                  <div class="bracket-round">
+                    <h4 class="bracket-round-title">{{ roundLabel(ri + 1, rounds('LOSERS').length) }}</h4>
+                    <div class="bracket-round-matches" [class]="'bracket-round-matches bracket-round-size-' + round.length">
+                      @for (m of round; track m.id) {
+                        <article class="bracket-match">
+                          <div class="bracket-player" [class.bracket-winner]="m.winnerAccountId === m.p1AccountId && m.winnerAccountId !== null"><span>{{ m.p1Name || 'In attesa' }}</span><b>{{ m.winnerAccountId === m.p1AccountId && m.winnerAccountId !== null ? 'W' : '' }}</b></div>
+                          <div class="bracket-player" [class.bracket-winner]="m.winnerAccountId === m.p2AccountId && m.winnerAccountId !== null"><span>{{ m.p2Name || 'In attesa' }}</span><b>{{ m.winnerAccountId === m.p2AccountId && m.winnerAccountId !== null ? 'W' : '' }}</b></div>
+                          @if (m.result === 'DRAW' || m.result === 'DOUBLE_LOSS') { <p class="bracket-result">{{ m.result === 'DRAW' ? 'Pareggio' : 'Doppia sconfitta' }}</p> }
+                          @if (isOwner() && m.p1AccountId && m.p2AccountId) {
+                            <div class="bracket-actions">
+                              <button (click)="setMatchResult(m,'WIN_P1')" title="Vittoria di {{ m.p1Name }}">Vince P1</button>
+                              <button (click)="setMatchResult(m,'WIN_P2')" title="Vittoria di {{ m.p2Name }}">Vince P2</button>
+                              <button (click)="setMatchResult(m,'DRAW')">Pareggio</button>
+                              <button (click)="setMatchResult(m,'DOUBLE_LOSS')">Doppia sconfitta</button>
+                            </div>
+                          }
+                        </article>
+                      }
+                    </div>
+                  </div>
+                }
+                <div class="bracket-round">
+                  <h4 class="bracket-round-title">Finale</h4>
+                  @for (m of grandMatches(); track m.id) {
+                    <article class="bracket-match grand-final-match">
+                      <div class="bracket-player" [class.bracket-winner]="m.winnerAccountId === m.p1AccountId && m.winnerAccountId !== null"><span>{{ m.p1Name || 'In attesa' }}</span><b>{{ m.winnerAccountId === m.p1AccountId && m.winnerAccountId !== null ? 'W' : '' }}</b></div>
+                      <div class="bracket-player" [class.bracket-winner]="m.winnerAccountId === m.p2AccountId && m.winnerAccountId !== null"><span>{{ m.p2Name || 'In attesa' }}</span><b>{{ m.winnerAccountId === m.p2AccountId && m.winnerAccountId !== null ? 'W' : '' }}</b></div>
+                      @if (isOwner() && m.p1AccountId && m.p2AccountId) {
+                        <div class="bracket-actions">
+                          <button (click)="setMatchResult(m,'WIN_P1')">Vince P1</button><button (click)="setMatchResult(m,'WIN_P2')">Vince P2</button><button (click)="setMatchResult(m,'DRAW')">Pareggio</button><button (click)="setMatchResult(m,'DOUBLE_LOSS')">Doppia sconfitta</button>
+                        </div>
+                      }
+                    </article>
+                  }
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="podium-section">
+            <div class="mb-4 text-center"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">Risultati</p><h3 class="text-xl font-semibold">Podio</h3></div>
+            <div class="podium">
+              <div class="podium-place second-place"><span class="podium-medal">2</span><strong>{{ podium().second }}</strong><small>2° posto</small></div>
+              <div class="podium-place first-place"><span class="podium-medal">♛</span><strong>{{ podium().first }}</strong><small>Vincitore</small></div>
+              <div class="podium-place third-place"><span class="podium-medal">3</span><strong>{{ podium().third }}</strong><small>3° posto</small></div>
+            </div>
+          </section>
+        </div>
+      } @else {
+        <p class="mt-2 text-sm text-slate-500">Nessun torneo generato.</p>
+      }
+    </div>
   }
 </div>

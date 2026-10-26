@@ -18,7 +18,7 @@ public class Mappers {
 
     public static UserMeDto toDto(UserProfile profile) {
         List<GameDto> games = profile.favoriteGames.stream().map(Mappers::toDto).toList();
-        return new UserMeDto(profile.account.id, profile.username, profile.firstName, profile.lastName, profile.city, profile.photoPath, games);
+        return new UserMeDto(profile.account.id, profile.username, profile.firstName, profile.lastName, profile.birthDate, profile.playerId, profile.city, profile.photoPath, games);
     }
 
     public static HostMeDto toDto(HostProfile profile) {

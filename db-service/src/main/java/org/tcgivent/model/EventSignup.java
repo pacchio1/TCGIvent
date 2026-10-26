@@ -27,6 +27,9 @@ public class EventSignup extends PanacheEntity {
     @Column(name = "price_at_signup", nullable = false)
     public BigDecimal priceAtSignup;
 
+    @Column(name = "player_id")
+    public String playerId;
+
     @Column(name = "created_at", nullable = false)
     public Instant createdAt;
 }

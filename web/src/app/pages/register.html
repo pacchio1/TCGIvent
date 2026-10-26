@@ -38,10 +38,14 @@
           <input name="lastNameUser" [(ngModel)]="lastNameUser" required class="input" />
         </div>
       </div>
-      <div>
-        <label class="block text-sm font-medium mb-1">Città di residenza</label>
-        <input name="cityUser" [(ngModel)]="cityUser" class="input" />
-      </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Data di nascita</label>
+          <input type="date" name="birthDateUser" [(ngModel)]="birthDateUser" class="input" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Città di residenza</label>
+          <input name="cityUser" [(ngModel)]="cityUser" class="input" />
+        </div>
       <div>
         <label class="block text-sm font-medium mb-2">Giochi preferiti</label>
         <div class="flex flex-wrap gap-2">

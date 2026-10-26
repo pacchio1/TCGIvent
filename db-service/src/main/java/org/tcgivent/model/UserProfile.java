@@ -28,6 +28,12 @@ public class UserProfile extends PanacheEntity {
     @Column(name = "last_name")
     public String lastName;
 
+    @Column(name = "birth_date")
+    public java.time.LocalDate birthDate;
+
+    @Column(name = "player_id")
+    public String playerId;
+
     @Column(name = "city")
     public String city;
 

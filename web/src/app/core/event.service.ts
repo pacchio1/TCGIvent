@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, from } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
-import { Attendee, EventItem } from './models';
+import { Attendee, EventItem, TournamentMatch } from './models';
 
 export interface EventPayload {
   title: string;
@@ -56,15 +56,35 @@ export class EventService {
     );
   }
 
-  signup(id: number): Observable<void> {
-    return this.http.post<void>(`${this.base}/${id}/signup`, {});
+  signup(id: number, playerId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/signup`, { playerId });
   }
 
   cancelSignup(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}/signup`);
   }
 
+  kickAttendee(eventId: number, accountId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${eventId}/signup/${accountId}`);
+  }
+
   attendees(id: number): Observable<Attendee[]> {
     return this.http.get<Attendee[]>(`${this.base}/${id}/attendees`);
+  }
+
+  tournament(id: number): Observable<TournamentMatch[]> {
+    return this.http.get<TournamentMatch[]>(`${this.base}/${id}/tournament`);
+  }
+
+  generateTournament(id: number): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/tournament/generate`, {});
+  }
+
+  setMatchResult(id: number, matchId: number, result: string): Observable<TournamentMatch> {
+    return this.http.put<TournamentMatch>(`${this.base}/${id}/tournament/matches/${matchId}`, { result });
+  }
+
+  deleteTournament(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}/tournament`);
   }
 }
