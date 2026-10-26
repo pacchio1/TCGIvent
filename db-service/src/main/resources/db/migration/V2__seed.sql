@@ -7,9 +7,9 @@ INSERT INTO account (id, email, password_hash, role, banned, created_at) VALUES
     (23, 'anna@test.it',      '$2a$12$mbR3SWWpr32iKtjRwKyp7OcT/0uaCPSDh8h7X/31I8I5kRxgvB3/a', 'USER',  false, now());
 
 INSERT INTO host_profile (id, account_id, first_name, last_name, birth_date, store_name, city, address, tax_code, phone) VALUES
-    (11, 11, 'Giulia', 'Rossi',   DATE '1990-03-14', 'Mondo Gaming', 'Via Fanti 12', 'MRZGXA80B14F205X', '02 5123 4567'),
-    (12, 12, 'Marco',  'Bianchi', DATE '1985-07-02', 'Enter Card', 'Via Toledo 4', 'BNCMRG85L02F839Y', '081 7654 321'),
-    (1,  1,  'Admin', 'TCG Ivent', DATE '1990-01-01', 'TCG Ivent HQ', 'Via Roma 1',      'ADMN000000000000', '02 0000 0000');
+    (11, 11, 'Giulia', 'Rossi',   DATE '1990-03-14', 'Mondo Gaming', 'Milano', 'Via Fanti 12', 'MRZGXA80B14F205X', '02 5123 4567'),
+    (12, 12, 'Marco',  'Bianchi', DATE '1985-07-02', 'Enter Card', 'Napoli', 'Via Toledo 4', 'BNCMRG85L02F839Y', '081 7654 321'),
+    (1,  1,  'Admin', 'TCG Ivent', DATE '1990-01-01', 'TCG Ivent HQ', 'Milano', 'Via Roma 1',      'ADMN000000000000', '02 0000 0000');
 
 INSERT INTO user_profile (id, account_id, username, city) VALUES
     (21, 21, 'mario92', 'Roma'),
