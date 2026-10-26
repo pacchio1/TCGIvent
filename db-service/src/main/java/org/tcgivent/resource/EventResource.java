@@ -213,6 +213,9 @@ public class EventResource {
     @Transactional
     public Response unsignup(@PathParam("id") Long id) {
         Event event = requireEvent(id);
+        if (tournamentMatchRepository.count("event.id", id) > 0) {
+            throw new BadRequestException("Torneo già generato: impossibile disiscriversi");
+        }
         EventSignup signup = eventSignupRepository
                 .find("event.id = ?1 and user.id = ?2", id, currentUser.accountId())
                 .firstResult();
@@ -229,6 +232,9 @@ public class EventResource {
     @Transactional
     public Response kick(@PathParam("id") Long id, @PathParam("accountId") Long accountId) {
         requireOwnedEvent(id);
+        if (tournamentMatchRepository.count("event.id", id) > 0) {
+            throw new BadRequestException("Torneo già generato: impossibile rimuovere iscritti");
+        }
         EventSignup signup = eventSignupRepository
                 .find("event.id = ?1 and user.id = ?2", id, accountId).firstResult();
         if (signup == null) throw new NotFoundException();

@@ -167,7 +167,7 @@ export class EventDetail {
     }
     return Array.from(wins.entries())
       .map(([id, w]) => ({ name: names.get(id) || 'utente', wins: w }))
-      .sort((a, b) => b.wins - a.wins);
+      .sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name));
   }
 
   isOwner(): boolean {

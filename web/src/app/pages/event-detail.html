@@ -70,13 +70,17 @@
           </div>
         } @else if (auth.role() === 'USER') {
           @if (booked()) {
-            <button
-              (click)="cancelSignup()"
-              [disabled]="busy()"
-              class="mt-6 w-full rounded-md border border-red-300 px-4 py-2 font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-            >
-              {{ busy() ? 'Annullamento…' : 'Disiscriviti' }}
-            </button>
+            @if (tournament()) {
+              <p class="mt-6 text-sm text-slate-500">Torneo generato: non puoi più disiscriverti.</p>
+            } @else {
+              <button
+                (click)="cancelSignup()"
+                [disabled]="busy()"
+                class="mt-6 w-full rounded-md border border-red-300 px-4 py-2 font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+              >
+                {{ busy() ? 'Annullamento…' : 'Disiscriviti' }}
+              </button>
+            }
           } @else {
             <button
               (click)="signup()"
@@ -234,9 +238,31 @@
               <div class="podium-place second-place"><span class="podium-medal">2</span><strong>{{ podium().second }}</strong><small>2° posto</small></div>
               <div class="podium-place first-place"><span class="podium-medal">♛</span><strong>{{ podium().first }}</strong><small>Vincitore</small></div>
               <div class="podium-place third-place"><span class="podium-medal">3</span><strong>{{ podium().third }}</strong><small>3° posto</small></div>
-            </div>
-          </section>
-        </div>
+             </div>
+           </section>
+
+           <section class="podium-section">
+             <div class="mb-4 text-center"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-sky-400">Classifica</p><h3 class="text-xl font-semibold">Partecipanti</h3></div>
+             <div class="overflow-x-auto">
+               <table class="min-w-full text-sm">
+                 <thead>
+                   <tr class="text-left text-slate-500">
+                     <th class="px-3 py-2">Posizione</th>
+                     <th class="px-3 py-2">Nickname</th>
+                   </tr>
+                 </thead>
+                 <tbody>
+                   @for (r of ranking(); track r.name; let i = $index) {
+                     <tr class="border-t">
+                       <td class="px-3 py-2">{{ i + 1 }}</td>
+                       <td class="px-3 py-2">{{ r.name }}</td>
+                     </tr>
+                   }
+                 </tbody>
+               </table>
+             </div>
+           </section>
+         </div>
       } @else {
         <p class="mt-2 text-sm text-slate-500">Nessun torneo generato.</p>
       }
