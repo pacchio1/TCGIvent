@@ -1,9 +1,9 @@
 # Avvio dell'applicazione TCG Event
 
 ## Prerequisiti
-- Docker + Docker Compose (per prod)
-- Java 25 + Maven (per dev backend)
-- Node 22 + npm (per dev frontend)
+- Docker + Docker Compose
+
+Java, Maven, Node e npm non servono sul host: build e avvio avvengono nei container.
 
 ## Produzione (Postgres)
 
@@ -17,6 +17,7 @@ docker compose up -d --build
 - Frontend: http://localhost:4200
 - Stop: `docker compose down`
 - Reset dati: `docker compose down -v && docker compose up -d --build`
+- I container prod hanno `restart: unless-stopped`: ripartono dopo crash/reboot finché non li fermi esplicitamente.
 
 ### Recupero checksum Flyway
 
@@ -36,29 +37,16 @@ Non lasciare `QUARKUS_FLYWAY_REPAIR_AT_START` attivo nelle normali esecuzioni.
 
 ## Sviluppo (H2 in-memory)
 
-Backend:
+Tutto in Docker (nessun tool locale richiesto):
 ```bash
-cd db-service
-JAVA_HOME=/home/linuxbrew/.linuxbrew/opt/openjdk@25 \
-QUARKUS_DATASOURCE_DB_KIND=h2 \
-'QUARKUS_DATASOURCE_JDBC_URL=jdbc:h2:mem:tcgivent;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH' \
-QUARKUS_DATASOURCE_DB_VERSION=2.3.232 \
-FLYWAY_LOCATIONS=db/migration-h2 \
-./mvnw quarkus:dev
-```
-
-Frontend (in un altro terminale):
-```bash
-cd web
-npm install
-npm run start
+docker compose -f docker-compose.dev.yml up --build
 ```
 
 - Frontend: http://localhost:4200
 - API: http://localhost:8080
 - Dev UI Quarkus: http://localhost:8080/q/dev-ui
 
-Oppure con Docker Compose dev:
+Dopo una modifica a `pom.xml` o `package.json` ricostruisci con:
 ```bash
 docker compose -f docker-compose.dev.yml up --build
 ```

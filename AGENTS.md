@@ -4,26 +4,18 @@ Full-stack TCG event app: Quarkus backend (`db-service/`) + Angular 22 frontend 
 
 ## Commands
 
-### Backend (Quarkus, Java 25)
+### Docker (build e run)
 ```bash
-cd db-service
-JAVA_HOME=/home/linuxbrew/.linuxbrew/opt/openjdk@25 ./mvnw quarkus:dev   # dev, H2
-JAVA_HOME=/home/linuxbrew/.linuxbrew/opt/openjdk@25 ./mvnw -q compile    # typecheck
-```
-Dev needs env vars: `QUARKUS_DATASOURCE_DB_KIND=h2`, `QUARKUS_DATASOURCE_JDBC_URL=jdbc:h2:mem:tcgivent;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1`, `QUARKUS_DATASOURCE_DB_VERSION=2.3.232`, `FLYWAY_LOCATIONS=db/migration-h2`.
-
-### Frontend (Angular 22)
-```bash
-cd web && npm install && npm run start          # dev server :4200 with proxy
-cd web && npm run build -- --configuration production  # build
+docker compose up -d --build                              # prod (Postgres, restart unless-stopped)
+docker compose -f docker-compose.dev.yml up --build       # dev (H2)
 ```
 
-### Docker
+Non servono Java/Maven/Node/npm sul host: ogni servizio ha il suo Dockerfile e viene compilato nel container.
+
+### Verifiche nel container
 ```bash
-# prod (Postgres)
-cp .env.example .env && docker compose up -d --build
-# dev (H2)
-docker compose -f docker-compose.dev.yml up --build
+docker compose -f docker-compose.dev.yml run --rm api mvn -q compile
+docker compose -f docker-compose.dev.yml run --rm web sh -c "npm install && npm run build"
 ```
 
 ## Architecture
