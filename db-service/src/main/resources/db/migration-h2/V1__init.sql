@@ -52,7 +52,6 @@ CREATE TABLE events (
     title TEXT NOT NULL,
     description TEXT,
     date_time TIMESTAMP NOT NULL,
-    city TEXT NOT NULL,
     address TEXT NOT NULL,
     price NUMERIC(10, 2) NOT NULL,
     max_participants INT NOT NULL,
@@ -60,7 +59,6 @@ CREATE TABLE events (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_events_city ON events (city);
 CREATE INDEX idx_events_date ON events (date_time);
 
 CREATE SEQUENCE event_signup_seq INCREMENT BY 50 START 1000;

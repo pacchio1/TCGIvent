@@ -17,9 +17,6 @@ export interface UserMe {
 
 export interface HostMe {
   accountId: number;
-  firstName: string;
-  lastName: string;
-  birthDate: string;
   storeName: string;
   city: string;
   address: string;

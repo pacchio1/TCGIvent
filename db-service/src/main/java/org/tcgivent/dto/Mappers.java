@@ -24,9 +24,6 @@ public class Mappers {
     public static HostMeDto toDto(HostProfile profile) {
         return new HostMeDto(
                 profile.account.id,
-                profile.firstName,
-                profile.lastName,
-                profile.birthDate,
                 profile.storeName,
                 profile.city,
                 profile.address,
@@ -34,14 +31,14 @@ public class Mappers {
                 profile.phone);
     }
 
-    public static EventDto toDto(Event event, long attendeesCount) {
+    public static EventDto toDto(Event event, long attendeesCount, String storeCity, String storeAddress) {
         return new EventDto(
                 event.id,
                 event.title,
                 event.description,
                 event.dateTime,
-                event.city,
-                event.address,
+                storeCity,
+                storeAddress,
                 event.price,
                 event.maxParticipants,
                 attendeesCount,

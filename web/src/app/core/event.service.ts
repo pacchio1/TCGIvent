@@ -8,8 +8,6 @@ export interface EventPayload {
   title: string;
   description?: string;
   dateTime: string;
-  city: string;
-  address: string;
   price: number;
   maxParticipants: number;
   gameId?: number | null;

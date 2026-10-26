@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -51,5 +52,5 @@ public class GameResource {
                 .build();
     }
 
-    public record GameRequest(@NotBlank String name) {}
+    public record GameRequest(@NotBlank @Size(max = 100) String name) {}
 }

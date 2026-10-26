@@ -1,6 +1,5 @@
 package org.tcgivent.service;
 
-import org.jboss.resteasy.reactive.multipart.FileUpload;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
@@ -9,6 +8,8 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -24,23 +25,17 @@ public class PhotoService {
     @ConfigProperty(name = "app.photos.dir")
     String baseDir;
 
-    public String save(String subDir, FileUpload upload) throws IOException {
-        if (!SAFE_SUBDIR.matcher(subDir).matches()) {
-            throw new BadRequestException("Cartella non valida");
+    public String saveBase64(String subDir, String base64, String contentType) throws IOException {
+        if (base64 == null || base64.isBlank()) {
+            throw new BadRequestException("File vuoto");
         }
-        if (upload == null || !ALLOWED_TYPES.contains(upload.contentType())) {
-            throw new BadRequestException("Formato immagine non supportato (jpeg/png/webp)");
+        byte[] data;
+        try {
+            data = Base64.getDecoder().decode(base64);
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Immagine non valida");
         }
-        String ext = switch (upload.contentType()) {
-            case "image/jpeg" -> "jpg";
-            case "image/png" -> "png";
-            default -> "webp";
-        };
-        Path dir = Path.of(baseDir, subDir);
-        Files.createDirectories(dir);
-        String name = UUID.randomUUID() + "." + ext;
-        Files.copy(upload.filePath(), dir.resolve(name));
-        return subDir + "/" + name;
+        return saveBytes(subDir, data, contentType);
     }
 
     public String saveBytes(String subDir, byte[] data, String contentType) throws IOException {
@@ -53,11 +48,17 @@ public class PhotoService {
         if (data.length > MAX_BYTES) {
             throw new BadRequestException("Immagine troppo grande (max 5 MB)");
         }
-        String ct = contentType != null ? contentType : "image/jpeg";
-        if (!ALLOWED_TYPES.contains(ct)) {
+        String detectedType = detectImageType(data);
+        if (detectedType == null) {
             throw new BadRequestException("Formato immagine non supportato (jpeg/png/webp)");
         }
-        String ext = switch (ct) {
+        String declaredType = contentType == null
+                ? detectedType
+                : contentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        if (!ALLOWED_TYPES.contains(declaredType) || !declaredType.equals(detectedType)) {
+            throw new BadRequestException("Il contenuto del file non corrisponde al formato dichiarato");
+        }
+        String ext = switch (detectedType) {
             case "image/jpeg" -> "jpg";
             case "image/png" -> "png";
             default -> "webp";
@@ -95,5 +96,27 @@ public class PhotoService {
         Path path = base.resolve(parts[0]).resolve(parts[1]).normalize();
         if (!path.startsWith(base)) throw new BadRequestException("Percorso immagine non valido");
         Files.deleteIfExists(path);
+    }
+
+    private String detectImageType(byte[] data) {
+        if (data.length >= 3
+                && (data[0] & 0xFF) == 0xFF
+                && (data[1] & 0xFF) == 0xD8
+                && (data[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+        if (data.length >= 8
+                && (data[0] & 0xFF) == 0x89
+                && data[1] == 'P' && data[2] == 'N' && data[3] == 'G'
+                && (data[4] & 0xFF) == 0x0D && (data[5] & 0xFF) == 0x0A
+                && (data[6] & 0xFF) == 0x1A && (data[7] & 0xFF) == 0x0A) {
+            return "image/png";
+        }
+        if (data.length >= 12
+                && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F'
+                && data[8] == 'W' && data[9] == 'E' && data[10] == 'B' && data[11] == 'P') {
+            return "image/webp";
+        }
+        return null;
     }
 }

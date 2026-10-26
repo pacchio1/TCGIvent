@@ -35,9 +35,6 @@ export class Profile {
   error = signal('');
 
   // campi host modificabili
-  firstName = '';
-  lastName = '';
-  birthDate = '';
   storeName = '';
   cityHost = '';
   address = '';
@@ -68,9 +65,6 @@ export class Profile {
         } else {
           const h = me as HostMe;
           this.host.set(h);
-          this.firstName = h.firstName;
-          this.lastName = h.lastName;
-          this.birthDate = h.birthDate;
           this.storeName = h.storeName;
           this.cityHost = h.city;
           this.address = h.address;
@@ -175,9 +169,6 @@ export class Profile {
     this.error.set('');
     this.meService
       .updateHost({
-        firstName: this.firstName.trim(),
-        lastName: this.lastName.trim(),
-        birthDate: this.birthDate,
         storeName: this.storeName.trim(),
         city: this.cityHost.trim(),
         address: this.address.trim(),

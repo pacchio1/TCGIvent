@@ -23,6 +23,7 @@ docker compose -f docker-compose.dev.yml run --rm web sh -c "npm install && npm 
 - Backend: `org.tcgivent` package, Panache entities, Flyway migrations in `db/migration` (Postgres) and `db/migration-h2` (H2).
 - Auth: JWT RS256, keys at `src/main/resources/{privateKey,publicKey}.pem`. Claims use `groups` (not `roles`). `BcryptUtil.matches` requires `$2a$` prefix hashes.
 - Roles: `USER, HOST, ADMIN`. Admin has a host_profile seeded (account_id=1) so it can create events.
+- Prod admin password: Docker secret at `db-service/secrets/adminPassword.txt`; the API entrypoint passes `-Dapp.admin.password-file`. Do not use `ADMIN_PASSWORD` in prod `.env`.
 - Photo upload: binary → base64 JSON to `/api/me/photo` and `/api/events/{id}/photo`.
 - H2 sequences: lowercase unquoted names (e.g. `events_seq`) to match Hibernate's folded identifiers.
 

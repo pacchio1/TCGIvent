@@ -1,11 +1,14 @@
 package org.tcgivent.resource;
 
-import org.jboss.resteasy.reactive.multipart.FileUpload;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -27,10 +30,12 @@ import org.tcgivent.model.Account;
 import org.tcgivent.model.Event;
 import org.tcgivent.model.EventSignup;
 import org.tcgivent.model.Game;
+import org.tcgivent.model.HostProfile;
 import org.tcgivent.model.UserProfile;
 import org.tcgivent.repository.EventRepository;
 import org.tcgivent.repository.EventSignupRepository;
 import org.tcgivent.repository.GameRepository;
+import org.tcgivent.repository.HostProfileRepository;
 import org.tcgivent.repository.UserProfileRepository;
 import org.tcgivent.service.CurrentUserService;
 import org.tcgivent.service.PhotoService;
@@ -61,6 +66,9 @@ public class EventResource {
     UserProfileRepository userProfileRepository;
 
     @Inject
+    HostProfileRepository hostProfileRepository;
+
+    @Inject
     CurrentUserService currentUser;
 
     @Inject
@@ -68,12 +76,21 @@ public class EventResource {
 
     @GET
     public List<EventDto> list(@QueryParam("city") String city, @QueryParam("gameId") Long gameId) {
+        List<Long> hostIds = null;
+        if (city != null && !city.isBlank()) {
+            hostIds = hostProfileRepository.list("lower(city) = lower(?1)", city).stream()
+                    .map(profile -> profile.account.id)
+                    .toList();
+            if (hostIds.isEmpty()) {
+                return List.of();
+            }
+        }
         List<Event> events;
-        if (city != null && !city.isBlank() && gameId != null) {
-            events = eventRepository.list("lower(city) = lower(?1) and game.id = ?2 order by dateTime asc",
-                    city, gameId);
-        } else if (city != null && !city.isBlank()) {
-            events = eventRepository.list("lower(city) = lower(?1) order by dateTime asc", city);
+        if (hostIds != null && gameId != null) {
+            events = eventRepository.list("host.id in ?1 and game.id = ?2 order by dateTime asc",
+                    hostIds, gameId);
+        } else if (hostIds != null) {
+            events = eventRepository.list("host.id in ?1 order by dateTime asc", hostIds);
         } else if (gameId != null) {
             events = eventRepository.list("game.id = ?1 order by dateTime asc", gameId);
         } else {
@@ -86,7 +103,7 @@ public class EventResource {
     @Path("/{id}")
     public EventDto get(@PathParam("id") Long id) {
         Event event = requireEvent(id);
-        return Mappers.toDto(event, eventSignupRepository.count("event.id", id));
+        return toDto(event, eventSignupRepository.count("event.id", id));
     }
 
     @POST
@@ -102,15 +119,13 @@ public class EventResource {
         event.title = req.title();
         event.description = req.description();
         event.dateTime = req.dateTime();
-        event.city = req.city();
-        event.address = req.address();
         event.price = req.price();
         event.maxParticipants = req.maxParticipants();
         event.game = req.gameId() == null ? null : requireGame(req.gameId());
         event.createdAt = Instant.now();
         eventRepository.persist(event);
         return Response.status(Response.Status.CREATED)
-                .entity(Mappers.toDto(event, 0))
+                .entity(Mappers.toDto(event, 0, hostProfile.city, hostProfile.address))
                 .build();
     }
 
@@ -123,13 +138,11 @@ public class EventResource {
         event.title = req.title();
         event.description = req.description();
         event.dateTime = req.dateTime();
-        event.city = req.city();
-        event.address = req.address();
         event.price = req.price();
         event.maxParticipants = req.maxParticipants();
         event.game = req.gameId() == null ? null : requireGame(req.gameId());
         eventRepository.persist(event);
-        return Mappers.toDto(event, eventSignupRepository.count("event.id", id));
+        return toDto(event, eventSignupRepository.count("event.id", id));
     }
 
     @DELETE
@@ -147,23 +160,25 @@ public class EventResource {
     @RolesAllowed({"HOST", "ADMIN"})
     @Consumes(MediaType.APPLICATION_JSON)
     @Transactional
-    public EventDto uploadPhoto(@PathParam("id") Long id, PhotoUploadRequest req) throws IOException {
+    public EventDto uploadPhoto(@PathParam("id") Long id, @Valid PhotoUploadRequest req) throws IOException {
         Event event = requireOwnedEvent(id);
-        byte[] data = java.util.Base64.getDecoder().decode(req.data());
-        event.photoPath = photoService.saveBytes("event", data, req.contentType());
+        event.photoPath = photoService.saveBase64("event", req.data(), req.contentType());
         eventRepository.persist(event);
-        return Mappers.toDto(event, eventSignupRepository.count("event.id", id));
+        return toDto(event, eventSignupRepository.count("event.id", id));
     }
 
-    public record PhotoUploadRequest(String data, String contentType) {}
+    public record PhotoUploadRequest(
+            @NotBlank @Size(max = 7_000_000) String data,
+            @NotBlank @Pattern(regexp = "image/(jpeg|png|webp)") String contentType) {
+    }
 
     @POST
     @Path("/{id}/signup")
     @RolesAllowed("USER")
     @Transactional
     public Response signup(@PathParam("id") Long id) {
-        UserProfile profile = currentUser.requireUserProfile();
-        Event event = requireEvent(id);
+        currentUser.requireUserProfile();
+        Event event = requireEventForUpdate(id);
         if (!event.dateTime.isAfter(LocalDateTime.now(java.time.ZoneId.of("UTC")))) {
             throw new BadRequestException("L'evento è già passato");
         }
@@ -230,6 +245,14 @@ public class EventResource {
         return event;
     }
 
+    private Event requireEventForUpdate(Long id) {
+        Event event = eventRepository.findById(id, LockModeType.PESSIMISTIC_WRITE);
+        if (event == null) {
+            throw new NotFoundException();
+        }
+        return event;
+    }
+
     private Event requireOwnedEvent(Long id) {
         if (currentUser.isAdmin()) {
             return requireEvent(id);
@@ -249,13 +272,34 @@ public class EventResource {
         return game;
     }
 
+    private EventDto toDto(Event event, long attendeesCount) {
+        HostProfile profile = HostProfile.findByAccountId(event.host.id);
+        return Mappers.toDto(event, attendeesCount,
+                profile != null ? profile.city : "",
+                profile != null ? profile.address : "");
+    }
+
     private List<EventDto> toDtos(List<Event> events) {
         Map<Long, Long> counts = eventSignupRepository
                 .countsByEventId(events.stream().map(e -> e.id).toList());
+        Map<Long, HostProfile> profiles = storeProfiles(events);
         List<EventDto> dtos = new ArrayList<>(events.size());
         for (Event event : events) {
-            dtos.add(Mappers.toDto(event, counts.getOrDefault(event.id, 0L)));
+            HostProfile profile = profiles.get(event.host.id);
+            dtos.add(Mappers.toDto(event, counts.getOrDefault(event.id, 0L),
+                    profile != null ? profile.city : "",
+                    profile != null ? profile.address : ""));
         }
         return dtos;
+    }
+
+    private Map<Long, HostProfile> storeProfiles(List<Event> events) {
+        List<Long> hostIds = events.stream().map(event -> event.host.id).distinct().toList();
+        if (hostIds.isEmpty()) {
+            return Map.of();
+        }
+        return hostProfileRepository.list("account.id in ?1", hostIds).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        profile -> profile.account.id, profile -> profile));
     }
 }

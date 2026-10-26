@@ -22,11 +22,13 @@ import org.tcgivent.repository.GameRepository;
 import org.tcgivent.repository.HostProfileRepository;
 import org.tcgivent.repository.UserProfileRepository;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -35,6 +37,10 @@ public class AuthService {
 
     public static final String ISSUER = "tcgivent";
     public static final String AUDIENCE = "tcgivent-api";
+    public static final int BCRYPT_COST = 12;
+    public static final int MAX_PASSWORD_BYTES = 72;
+    private static final String DUMMY_PASSWORD_HASH =
+            "$2a$12$mbR3SWWpr32iKtjRwKyp7OcT/0uaCPSDh8h7X/31I8I5kRxgvB3/a";
 
     @ConfigProperty(name = "app.jwt.private-key-path")
     String privateKeyPath;
@@ -53,20 +59,21 @@ public class AuthService {
 
     @Transactional
     public IssuedToken registerUser(RegisterUserRequest req) {
+        requireValidPassword(req.password());
         requireFreeEmail(req.email());
-        if (UserProfile.existsUsername(req.username())) {
+        if (UserProfile.existsUsername(req.username().trim())) {
             throw new ClientErrorException("Username già in uso", Response.Status.CONFLICT);
         }
         Account account = new Account();
-        account.email = req.email().toLowerCase();
-        account.passwordHash = BcryptUtil.bcryptHash(req.password());
+        account.email = normalizeEmail(req.email());
+        account.passwordHash = BcryptUtil.bcryptHash(req.password(), BCRYPT_COST);
         account.role = Role.USER;
         account.createdAt = Instant.now();
         accountRepository.persist(account);
 
         UserProfile profile = new UserProfile();
         profile.account = account;
-        profile.username = req.username();
+        profile.username = req.username().trim();
         profile.firstName = req.firstName().trim();
         profile.lastName = req.lastName().trim();
         profile.city = req.city();
@@ -80,19 +87,17 @@ public class AuthService {
 
     @Transactional
     public IssuedToken registerHost(RegisterHostRequest req) {
+        requireValidPassword(req.password());
         requireFreeEmail(req.email());
         Account account = new Account();
-        account.email = req.email().toLowerCase();
-        account.passwordHash = BcryptUtil.bcryptHash(req.password());
+        account.email = normalizeEmail(req.email());
+        account.passwordHash = BcryptUtil.bcryptHash(req.password(), BCRYPT_COST);
         account.role = Role.HOST;
         account.createdAt = Instant.now();
         accountRepository.persist(account);
 
         HostProfile profile = new HostProfile();
         profile.account = account;
-        profile.firstName = req.firstName();
-        profile.lastName = req.lastName();
-        profile.birthDate = req.birthDate();
         profile.storeName = req.storeName();
         profile.city = req.city();
         profile.address = req.address();
@@ -106,7 +111,10 @@ public class AuthService {
     @Transactional
     public IssuedToken login(LoginRequest req) {
         Account account = Account.findByEmail(req.email());
-        if (account == null || !BcryptUtil.matches(req.password(), account.passwordHash)) {
+        boolean passwordTooLong = passwordBytes(req.password()) > MAX_PASSWORD_BYTES;
+        boolean matches = BcryptUtil.matches(req.password(),
+                account != null ? account.passwordHash : DUMMY_PASSWORD_HASH);
+        if (account == null || passwordTooLong || !matches) {
             throw new ClientErrorException("Credenziali non valide", Response.Status.UNAUTHORIZED);
         }
         if (account.banned) {
@@ -115,6 +123,20 @@ public class AuthService {
         }
         account.lastLoginAt = Instant.now();
         return issueToken(account);
+    }
+
+    private void requireValidPassword(String password) {
+        if (password == null || passwordBytes(password) > MAX_PASSWORD_BYTES) {
+            throw new BadRequestException("La password non può superare 72 byte UTF-8");
+        }
+    }
+
+    private int passwordBytes(String password) {
+        return password == null ? 0 : password.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    private String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private void requireFreeEmail(String email) {

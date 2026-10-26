@@ -29,9 +29,6 @@ export class MeService {
   }
 
   updateHost(payload: {
-    firstName: string;
-    lastName: string;
-    birthDate: string;
     storeName: string;
     city: string;
     address: string;

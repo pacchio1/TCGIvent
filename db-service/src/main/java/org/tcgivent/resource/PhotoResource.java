@@ -37,6 +37,7 @@ public class PhotoResource {
         cache.setMaxAge(2592000);
         return Response.ok(Files.readAllBytes(path))
                 .type(MIME.getOrDefault(ext, "application/octet-stream"))
+                .header("X-Content-Type-Options", "nosniff")
                 .cacheControl(cache)
                 .build();
     }

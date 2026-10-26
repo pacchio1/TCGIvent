@@ -28,9 +28,6 @@ export class Register {
   cityUser = '';
 
   // host
-  firstName = '';
-  lastName = '';
-  birthDate = '';
   storeName = '';
   cityHost = '';
   address = '';
@@ -79,9 +76,6 @@ export class Register {
         .registerHost({
           email: this.email.trim(),
           password: this.password,
-          firstName: this.firstName.trim(),
-          lastName: this.lastName.trim(),
-          birthDate: this.birthDate,
           storeName: this.storeName.trim(),
           city: this.cityHost.trim(),
           address: this.address.trim(),

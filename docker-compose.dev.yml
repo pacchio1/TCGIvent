@@ -1,5 +1,8 @@
+name: tcgivent-dev
+
 services:
   api:
+    image: tcgivent-api:dev
     build:
       context: ./db-service
       dockerfile: Dockerfile.dev
@@ -14,10 +17,11 @@ services:
       QUARKUS_DATASOURCE_DB_VERSION: "2.3.232"
       PHOTOS_DIR: /data/photos
       QUARKUS_HTTP_HOST: "0.0.0.0"
+      QUARKUS_HTTP_CORS_ENABLED: "true"
       CORS_ORIGINS: http://localhost:4200
       JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private_key
       JWT_COOKIE_SECURE: "false"
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Dev-Admin-Password-1}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-Dev-Admin-Password-1}
     secrets:
       - jwt_private_key
 

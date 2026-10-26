@@ -6,7 +6,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.time.LocalDate;
 
 @Entity
 @Table(name = "host_profile")
@@ -15,15 +14,6 @@ public class HostProfile extends PanacheEntity {
     @ManyToOne
     @JoinColumn(name = "account_id", nullable = false, unique = true)
     public Account account;
-
-    @Column(name = "first_name", nullable = false)
-    public String firstName;
-
-    @Column(name = "last_name", nullable = false)
-    public String lastName;
-
-    @Column(name = "birth_date", nullable = false)
-    public LocalDate birthDate;
 
     @Column(name = "store_name", nullable = false)
     public String storeName;

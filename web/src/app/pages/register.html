@@ -60,20 +60,6 @@
         </div>
       </div>
     } @else {
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">Nome</label>
-          <input name="firstName" [(ngModel)]="firstName" required class="input" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Cognome</label>
-          <input name="lastName" [(ngModel)]="lastName" required class="input" />
-        </div>
-      </div>
-      <div>
-        <label class="block text-sm font-medium mb-1">Data di nascita</label>
-        <input type="date" name="birthDate" [(ngModel)]="birthDate" required class="input" />
-      </div>
       <div>
         <label class="block text-sm font-medium mb-1">Nome del negozio</label>
         <input name="storeName" [(ngModel)]="storeName" required class="input" />
@@ -106,7 +92,7 @@
     </div>
     <div>
       <label class="block text-sm font-medium mb-1">Password</label>
-      <input type="password" name="password" [(ngModel)]="password" required class="input" />
+      <input type="password" name="password" [(ngModel)]="password" required minlength="8" maxlength="72" class="input" />
     </div>
 
     @if (error()) {

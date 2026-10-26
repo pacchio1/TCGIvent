@@ -1,10 +1,12 @@
 package org.tcgivent.resource;
 
-import org.jboss.resteasy.reactive.multipart.FileUpload;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -111,9 +113,6 @@ public class MeResource {
     @Transactional
     public HostMeDto updateHost(@Valid UpdateHostRequest req) {
         HostProfile profile = currentUser.requireHostProfile();
-        profile.firstName = req.firstName();
-        profile.lastName = req.lastName();
-        profile.birthDate = req.birthDate();
         profile.storeName = req.storeName();
         profile.city = req.city();
         profile.address = req.address();
@@ -128,15 +127,17 @@ public class MeResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @RolesAllowed("USER")
     @Transactional
-    public Map<String, String> uploadPhoto(PhotoUploadRequest req) throws IOException {
+    public Map<String, String> uploadPhoto(@Valid PhotoUploadRequest req) throws IOException {
         UserProfile profile = currentUser.requireUserProfile();
-        byte[] data = java.util.Base64.getDecoder().decode(req.data());
-        profile.photoPath = photoService.saveBytes("profile", data, req.contentType());
+        profile.photoPath = photoService.saveBase64("profile", req.data(), req.contentType());
         userProfileRepository.persist(profile);
         return Map.of("photoPath", profile.photoPath);
     }
 
-    public record PhotoUploadRequest(String data, String contentType) {}
+    public record PhotoUploadRequest(
+            @NotBlank @Size(max = 7_000_000) String data,
+            @NotBlank @Pattern(regexp = "image/(jpeg|png|webp)") String contentType) {
+    }
 
     @GET
     @Path("/favorites")
@@ -181,18 +182,22 @@ public class MeResource {
         List<Event> events = eventRepository.list("host.id = ?1 order by dateTime asc", currentUser.accountId());
         Map<Long, Long> counts = eventSignupRepository
                 .countsByEventId(events.stream().map(event -> event.id).toList());
+        HostProfile host = currentUser.hostProfile();
+        String city = host != null ? host.city : "";
+        String address = host != null ? host.address : "";
         return events.stream()
-                .map(event -> Mappers.toDto(event, counts.getOrDefault(event.id, 0L)))
+                .map(event -> Mappers.toDto(event, counts.getOrDefault(event.id, 0L), city, address))
                 .toList();
     }
 
     static SignupDto toSignupDto(EventSignup signup) {
+        HostProfile host = HostProfile.findByAccountId(signup.event.host.id);
         return new SignupDto(
                 signup.event.id,
                 signup.event.title,
                 signup.event.dateTime,
                 signup.event.storeName,
-                signup.event.city,
+                host != null ? host.city : "",
                 signup.priceAtSignup);
     }
 }

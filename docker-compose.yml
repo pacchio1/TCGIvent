@@ -1,7 +1,11 @@
+name: tcgivent
+
 services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-tcgivent}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -15,17 +19,19 @@ services:
       retries: 10
 
   api:
+    image: tcgivent-api:prod
     build:
       context: ./db-service
       dockerfile: Dockerfile
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB:-tcgivent}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?imposta ADMIN_PASSWORD nel file .env}
       PHOTOS_DIR: /data/photos
       JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private_key
       JWT_COOKIE_SECURE: "true"
@@ -34,17 +40,21 @@ services:
       - photos:/data/photos
     secrets:
       - jwt_private_key
+      - admin_password
     depends_on:
       db:
         condition: service_healthy
 
   web:
+    image: tcgivent-web:prod
     build:
       context: ./web
       dockerfile: Dockerfile
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - "${WEB_PORT:-4200}:80"
+      - "${WEB_PORT:-4200}:8080"
     depends_on:
       - api
 
@@ -55,3 +65,5 @@ volumes:
 secrets:
   jwt_private_key:
     file: ./db-service/secrets/privateKey.pem
+  admin_password:
+    file: ./db-service/secrets/adminPassword.txt

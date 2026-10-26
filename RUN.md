@@ -9,8 +9,10 @@ Java, Maven, Node e npm non servono sul host: build e avvio avvengono nei contai
 
 ```bash
 cp .env.example .env
-# modifica .env: imposta POSTGRES_PASSWORD e una ADMIN_PASSWORD unica (almeno 12 caratteri)
+chmod 600 .env
+# modifica .env: imposta POSTGRES_PASSWORD
 ./db-service/generate-jwt-keys.sh
+./db-service/set-admin-password.sh
 docker compose up -d --build
 ```
 
@@ -18,6 +20,8 @@ docker compose up -d --build
 - Stop: `docker compose down`
 - Reset dati: `docker compose down -v && docker compose up -d --build`
 - I container prod hanno `restart: unless-stopped`: ripartono dopo crash/reboot finché non li fermi esplicitamente.
+- API e Nginx non girano come root; i container usano `no-new-privileges`.
+- La password admin non sta nel `.env`: viene letta dal Docker secret `db-service/secrets/adminPassword.txt` (credenziale `0600`, ignorata da Git). Per cambiarla: `./db-service/set-admin-password.sh` e poi `docker compose up -d --force-recreate api`.
 
 ### Recupero checksum Flyway
 
@@ -51,11 +55,13 @@ Dopo una modifica a `pom.xml` o `package.json` ricostruisci con:
 docker compose -f docker-compose.dev.yml up --build
 ```
 
-## Account di test
+## Account di test (solo sviluppo H2)
+
+Questi account e gli eventi demo esistono solo nel database H2 di sviluppo. In produzione la migrazione `V7__remove_demo_accounts.sql` elimina gli account demo con credenziali note; l'admin usa la password del Docker secret `adminPassword.txt`.
 
 | Email | Password | Ruolo |
 |---|---|---|
-| admin@tcgivent.it | valore di `ADMIN_PASSWORD` nel file `.env` (dev senza `.env`: `Dev-Admin-Password-1`) | ADMIN |
+| admin@tcgivent.it | `Dev-Admin-Password-1` (solo dev H2; in prod è il Docker secret `adminPassword.txt`) | ADMIN |
 | store1@test.it | test1234 | HOST (Mondo Gaming Milano) |
 | store2@test.it | test1234 | HOST (Enter Card Napoli) |
 | mario@test.it | test1234 | USER |

@@ -113,7 +113,7 @@
               {{ e.dateTime | date: 'EEE d MMM · HH:mm' }}
             </p>
             <h2 class="font-semibold leading-snug">{{ e.title }}</h2>
-            <p class="mt-1 text-sm text-slate-600">{{ e.storeName }} · {{ e.city }}</p>
+            <p class="mt-1 text-sm text-slate-600">{{ e.storeName }} · {{ e.city }}, {{ e.address }}</p>
             <div class="mt-2 flex items-center justify-between">
               @if (e.gameName) {
                 <span class="rounded-full bg-indigo-100 px-2 py-0.5 text-xs text-indigo-700">

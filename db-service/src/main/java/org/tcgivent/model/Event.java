@@ -34,12 +34,6 @@ public class Event extends PanacheEntity {
     @Column(name = "date_time", nullable = false)
     public LocalDateTime dateTime;
 
-    @Column(name = "city", nullable = false)
-    public String city;
-
-    @Column(name = "address", nullable = false)
-    public String address;
-
     @Column(name = "price", nullable = false)
     public BigDecimal price;
 

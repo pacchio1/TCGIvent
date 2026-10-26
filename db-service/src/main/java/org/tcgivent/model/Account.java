@@ -7,6 +7,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Locale;
 
 @Entity
 @Table(name = "account")
@@ -33,6 +34,6 @@ public class Account extends PanacheEntity {
 
 
     public static Account findByEmail(String email) {
-        return find("email", email != null ? email.toLowerCase() : null).firstResult();
+        return find("email", email != null ? email.trim().toLowerCase(Locale.ROOT) : null).firstResult();
     }
 }

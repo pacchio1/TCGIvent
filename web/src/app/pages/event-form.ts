@@ -43,8 +43,6 @@ export class EventForm {
   dateValue = '';
   timeValue = '';
   readonly minDate = this.toLocalDateInput(new Date());
-  city = '';
-  address = '';
   price: number | null = null;
   maxParticipants: number | null = 16;
   gameId: number | null = null;
@@ -68,8 +66,6 @@ export class EventForm {
         this.dateValue = e.dateTime.substring(0, 10);
         this.timeValue = e.dateTime.substring(11, 16);
         this.calendarMonth.set(this.parseLocalDate(this.dateValue));
-        this.city = e.city;
-        this.address = e.address;
         this.price = e.price;
         this.maxParticipants = e.maxParticipants;
         this.gameId = e.gameId ?? null;
@@ -176,7 +172,7 @@ export class EventForm {
 
   submit() {
     this.error.set('');
-    if (!this.title || !this.dateValue || !this.timeValue || !this.city || !this.address) {
+    if (!this.title || !this.dateValue || !this.timeValue) {
       this.error.set('Compila i campi obbligatori, inclusi data e ora.');
       return;
     }
@@ -193,8 +189,6 @@ export class EventForm {
       title: this.title.trim(),
       description: this.description.trim() || undefined,
       dateTime,
-      city: this.city.trim(),
-      address: this.address.trim(),
       price: Number(this.price ?? 0),
       maxParticipants: Number(this.maxParticipants ?? 1),
       gameId: this.gameId,
