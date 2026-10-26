@@ -47,6 +47,13 @@ public class PhotoCleanupJob {
         LoginAttempt.delete("attemptedAt < ?1", Instant.now().minus(Duration.ofMinutes(15)));
     }
 
+    @Scheduled(cron = "0 0 1 * * ?")
+    @Transactional
+    void deleteExpiredEvents() {
+        LocalDateTime cutoff = LocalDate.now(ZoneOffset.UTC).minusDays(1).atTime(1, 0);
+        Event.delete("dateTime < ?1", cutoff);
+    }
+
     private boolean deletePhoto(String path) {
         try {
             photoService.deleteStored(path);

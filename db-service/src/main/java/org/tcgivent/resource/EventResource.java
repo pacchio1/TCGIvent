@@ -46,7 +46,9 @@ import org.tcgivent.service.PhotoService;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -102,6 +104,8 @@ public class EventResource {
         } else {
             events = eventRepository.list("order by dateTime asc");
         }
+        LocalDateTime cutoff = visibleCutoff();
+        events = events.stream().filter(e -> !e.dateTime.isBefore(cutoff)).toList();
         return toDtos(events);
     }
 
@@ -609,6 +613,15 @@ public class EventResource {
             throw new BadRequestException("Gioco non trovato");
         }
         return game;
+    }
+
+    private LocalDateTime visibleCutoff() {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDateTime oneAmToday = today.atTime(1, 0);
+        if (LocalDateTime.now(ZoneOffset.UTC).isBefore(oneAmToday)) {
+            return today.minusDays(1).atTime(1, 0);
+        }
+        return oneAmToday;
     }
 
     private EventDto toDto(Event event, long attendeesCount) {
