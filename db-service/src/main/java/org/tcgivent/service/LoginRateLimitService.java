@@ -20,17 +20,24 @@ public class LoginRateLimitService {
 
     private static final int MAX_FAILURES = 5;
     private static final Duration WINDOW = Duration.ofMinutes(15);
+    /** Number of per-identifier lock buckets; must match the migration seeding login_rate_limit_mutex. */
+    private static final int BUCKET_COUNT = 64;
 
     @Transactional
     public Reservation reserveAttempt(String email) {
-        LoginRateLimitMutex mutex = LoginRateLimitMutex.findById(1L, LockModeType.PESSIMISTIC_WRITE);
-        if (mutex == null) throw new IllegalStateException("Lock rate limit login non inizializzato");
+        String identifierHash = hash(email);
+        // Lock only the bucket this identifier maps to, never a single global row:
+        // concurrent logins from different emails take different lock rows and run in
+        // parallel, while logins from the same email still serialize, closing the race
+        // where two parallel attempts for an already-throttled email both slip through.
+        Long bucketId = bucketLockId(identifierHash);
+        LoginRateLimitMutex mutex = LoginRateLimitMutex.findById(bucketId, LockModeType.PESSIMISTIC_WRITE);
+        if (mutex == null) throw new IllegalStateException("Bucket rate limit login non inizializzato: " + bucketId);
 
         Instant now = Instant.now();
         Instant cutoff = now.minus(WINDOW);
         LoginAttempt.delete("attemptedAt < ?1", cutoff);
 
-        String identifierHash = hash(email);
         List<LoginAttempt> recent = LoginAttempt.find(
                 "identifierHash = ?1 and attemptedAt >= ?2 order by attemptedAt asc",
                 identifierHash, cutoff).list();
@@ -50,6 +57,17 @@ public class LoginRateLimitService {
     @Transactional
     public void clearReservation(Long attemptId, String email) {
         LoginAttempt.delete("id = ?1 and identifierHash = ?2", attemptId, hash(email));
+    }
+
+    /**
+     * Maps an identifier to one of the seeded lock-bucket ids. Bucket ids are 1-based
+     * ({@code 1..BUCKET_COUNT}) to match the primary keys seeded in the migration.
+     * The mapping depends only on the identifier itself, so the same email always
+     * locks the same bucket.
+     */
+    private Long bucketLockId(String identifierHash) {
+        int index = Math.floorMod(identifierHash.hashCode(), BUCKET_COUNT);
+        return (long) index + 1;
     }
 
     private String hash(String email) {
